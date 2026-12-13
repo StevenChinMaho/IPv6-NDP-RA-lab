@@ -1,0 +1,12 @@
+# 主機 A（攻擊者）與 V（受害者）：放在 /etc/netplan/99-lab.yaml（chmod 600）
+# enp0s3 = NAT（管理/外網，關 IPv6，避免雙預設路由）；enp0s8 = labnet，收 RA
+network:
+  version: 2
+  ethernets:
+    enp0s3:
+      dhcp4: true
+      dhcp6: false
+      accept-ra: false
+    enp0s8:
+      accept-ra: true
+      dhcp4: false

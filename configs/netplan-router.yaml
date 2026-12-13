@@ -1,0 +1,12 @@
+# 合法路由器 R：放在 /etc/netplan/99-lab.yaml（chmod 600）
+# enp0s3 = NAT（管理/外網，關 IPv6）；enp0s8 = labnet，靜態閘道位址
+network:
+  version: 2
+  ethernets:
+    enp0s3:
+      dhcp4: true
+      dhcp6: false
+      accept-ra: false
+    enp0s8:
+      accept-ra: false
+      addresses: [2001:db8:1::1/64]
