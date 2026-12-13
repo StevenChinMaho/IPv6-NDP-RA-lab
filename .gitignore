@@ -3,3 +3,7 @@ __pycache__/
 *.pem
 *.pcap
 *.log
+
+# 但保留 docs/evidence 下的報告證據
+!docs/evidence/*.pcap
+!docs/evidence/*.log
