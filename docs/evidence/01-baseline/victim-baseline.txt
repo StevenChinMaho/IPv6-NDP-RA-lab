@@ -1,0 +1,9 @@
+2: enp0s3: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+    inet6 2001:db8:1:0:a00:27ff:feb7:d5da/64 scope global dynamic noprefixroute 
+       valid_lft 86399sec preferred_lft 14399sec
+    inet6 fe80::a00:27ff:feb7:d5da/64 scope link noprefixroute 
+       valid_lft forever preferred_lft forever
+---ROUTE---
+2001:db8:1::/64 dev enp0s3 proto ra metric 100 pref medium
+fe80::/64 dev enp0s3 proto kernel metric 1024 pref medium
+default via fe80::a00:27ff:fe40:7d4a dev enp0s3 proto ra metric 20100 pref medium

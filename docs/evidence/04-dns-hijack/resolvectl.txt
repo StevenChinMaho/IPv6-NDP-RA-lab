@@ -1,0 +1,12 @@
+Link 2 (enp0s3)
+    Current Scopes: DNS
+         Protocols: +DefaultRoute -LLMNR -mDNS -DNSOverTLS DNSSEC=no/unsupported
+Current DNS Server: 2001:db8:1:0:a00:27ff:feef:2ffc
+       DNS Servers: 2001:db8:1::1 2001:db8:1:0:a00:27ff:feef:2ffc
+     Default Route: yes
+---
+discord.com: 2001:db8:1:0:a00:27ff:feef:2ffc                -- link: enp0s3
+
+-- Information acquired via protocol DNS in 7.3ms.
+-- Data is authenticated: no; Data was acquired via local or encrypted transport: no
+-- Data from: network
