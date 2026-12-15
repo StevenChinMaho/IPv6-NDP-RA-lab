@@ -4,7 +4,6 @@
 legit_site.py — 一個「正常的」HTTP 登入網站,放在 R 上,當攔截(B)的真站。
 
 victim 用瀏覽器連它、登入,攻擊者在中間讀到明文帳密。
-注意:這不是釣魚頁,是「被攻擊的那個正常站」,所以不標示攻擊者字樣。
 
 用法:sudo python3 legit_site.py              # port 80,監聽所有位址(含 IPv6)
       sudo python3 legit_site.py --port 8080
