@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" font-family="Noto Sans CJK TC, sans-serif">
+  <defs>
+    <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#c62828"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="980" height="560" fill="#ffffff"/>
+  <text x="490" y="40" text-anchor="middle" font-size="26" font-weight="bold" fill="#212121">IPv6 RA / NDP 欺騙實驗拓撲</text>
+
+  <!-- router (R) -->
+  <rect x="40" y="70" width="290" height="118" rx="10" fill="#ffffff" stroke="#2e7d32" stroke-width="2"/>
+  <rect x="42" y="72" width="286" height="30" fill="#2e7d32"/>
+  <text x="185" y="93" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">router (R) ・ 合法路由器</text>
+  <text x="58" y="128" font-size="14" fill="#333">radvd(廣播 RA)・ 預設閘道</text>
+  <text x="58" y="154" font-size="13" font-family="DejaVu Sans Mono, monospace" fill="#2e7d32">2001:db8:1::1</text>
+  <text x="58" y="176" font-size="12" fill="#777">MAC 08:00:27:40:7d:4a</text>
+
+  <!-- attacker (A) -->
+  <rect x="350" y="70" width="290" height="118" rx="10" fill="#ffffff" stroke="#b00020" stroke-width="2"/>
+  <rect x="352" y="72" width="286" height="30" fill="#b00020"/>
+  <text x="495" y="93" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">attacker (A) ・ 攻擊者</text>
+  <text x="366" y="128" font-size="14" fill="#333">偽造 RA ・ 假 DNS ・ 假站</text>
+  <text x="366" y="154" font-size="12" font-family="DejaVu Sans Mono, monospace" fill="#b00020">2001:db8:1:0:a00:27ff:feef:2ffc</text>
+  <text x="366" y="176" font-size="12" fill="#777">混雜模式:Deny</text>
+
+  <!-- victim (V) -->
+  <rect x="660" y="70" width="290" height="118" rx="10" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+  <rect x="662" y="72" width="286" height="30" fill="#1565c0"/>
+  <text x="805" y="93" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">victim (V) ・ 受害者</text>
+  <text x="676" y="128" font-size="14" fill="#333">Ubuntu Desktop ・ 純 IPv6</text>
+  <text x="676" y="154" font-size="12" font-family="DejaVu Sans Mono, monospace" fill="#1565c0">2001:db8:1:0:a00:27ff:feb7:d5da</text>
+  <text x="676" y="176" font-size="12" fill="#777">瀏覽器展示</text>
+
+  <!-- connectors -->
+  <line x1="185" y1="188" x2="185" y2="230" stroke="#607d8b" stroke-width="2"/>
+  <line x1="805" y1="188" x2="805" y2="230" stroke="#607d8b" stroke-width="2"/>
+  <!-- attacker injects (red dashed) -->
+  <line x1="495" y1="188" x2="495" y2="228" stroke="#c62828" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arrowRed)"/>
+  <text x="505" y="210" font-size="12" fill="#c62828">① 偽造 RA 注入</text>
+
+  <!-- labnet bus -->
+  <rect x="40" y="230" width="910" height="42" rx="10" fill="#eceff1" stroke="#607d8b" stroke-width="1.5"/>
+  <text x="495" y="256" text-anchor="middle" font-size="15" fill="#37474f">VirtualBox Internal Network「labnet」　·　隔離 L2 網段　·　2001:db8:1::/64</text>
+
+  <!-- legend -->
+  <rect x="40" y="300" width="910" height="222" rx="10" fill="#fafafa" stroke="#bdbdbd" stroke-width="1"/>
+  <text x="60" y="330" font-size="16" font-weight="bold" fill="#212121">攻擊鏈與防禦</text>
+  <text x="60" y="362" font-size="15" fill="#333">① RA 欺騙:以 High 偏好的偽造 RA 蓋過 R,搶下受害者的預設閘道</text>
+  <text x="60" y="392" font-size="15" fill="#333">② MITM 攔截:攻擊者開 IPv6 轉送並抑制 ICMPv6 Redirect,流量經過攻擊者</text>
+  <text x="60" y="422" font-size="15" fill="#333">③ DNS 劫持:RDNSS 指向攻擊者,dnsmasq 將所有域名解析到自己</text>
+  <text x="60" y="452" font-size="15" fill="#333">④ 冒充 / 釣魚:受害者連到攻擊者假站(HTTP 明文被攔);亦可攔截真站明文</text>
+  <text x="60" y="482" font-size="15" fill="#333">⑤ 防禦:HTTPS / HSTS 憑證、apt GPG 簽章、交換器 RA Guard、被動 RA 偵測器</text>
+  <text x="60" y="508" font-size="12" fill="#888">核心缺陷:NDP / RA 無來源認證,主機信任同網段上任何 RA</text>
+</svg>
