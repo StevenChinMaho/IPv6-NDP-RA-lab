@@ -31,15 +31,15 @@ function heroSlide(n, title, file, ratio, caption){
 }
 
 // ---- 1. cover ------------------------------------------------------
-(()=>{ const s=p.addSlide(); s.background={color:NAVY};
+(()=>{ const s=p.addSlide(); s.background={color:WHITE};
   s.addText('IPv6 鄰居探索協定 RA 欺騙攻擊\n之實作與防禦',
-    {x:0.9,y:2.05,w:11.5,h:1.9,fontFace:CJK,fontSize:40,bold:true,color:WHITE,align:'left',lineSpacingMultiple:1.05,isTextBox:true});
+    {x:0.9,y:2.05,w:11.5,h:1.9,fontFace:CJK,fontSize:40,bold:true,color:INK,align:'left',lineSpacingMultiple:1.05,isTextBox:true});
   s.addText([
-    {text:'CSC521 網路通訊協定  期末分組專題',options:{breakLine:true,fontSize:20,color:ICE}},
-    {text:'國立高雄大學  資訊工程學系',options:{breakLine:true,fontSize:16,color:'9FB2D8'}},
+    {text:'CSC521 網路通訊協定  期末分組專題',options:{breakLine:true,fontSize:20,color:NAVY}},
+    {text:'國立高雄大學  資訊工程學系',options:{breakLine:true,fontSize:16,color:MUTED}},
   ],{x:0.92,y:4.35,w:11.3,h:1.1,fontFace:CJK,align:'left',paraSpaceAfter:6,isTextBox:true});
   s.addText('組員:姓名一 · 姓名二 · 姓名三 · 姓名四         2026.12',
-    {x:0.92,y:6.55,w:11.5,h:0.5,fontFace:CJK,fontSize:14,color:'8595B5',align:'left',isTextBox:true});
+    {x:0.92,y:6.55,w:11.5,h:0.5,fontFace:CJK,fontSize:14,color:MUTED,align:'left',isTextBox:true});
   s.addNotes('開場:今天示範一條從偽造路由器到竊取明文密碼的完整攻擊鏈,以及對應防禦。全部在對外完全隔離的 VirtualBox 虛擬環境、對自己建立的 VM 進行。重點不是「跑得通」,而是說明這個漏洞長在協定本身。');
 })();
 
@@ -60,11 +60,11 @@ function heroSlide(n, title, file, ratio, caption){
 })();
 
 // ---- 3. core flaw (dark statement) --------------------------------
-(()=>{ const s=p.addSlide(); s.background={color:NAVY};
-  s.addText('核心缺陷',{x:0.9,y:1.2,w:11.5,h:0.7,fontFace:CJK,fontSize:22,bold:true,color:ICE,align:'left',isTextBox:true});
-  s.addText('RA 沒有任何來源認證',{x:0.9,y:2.3,w:11.5,h:1.4,fontFace:CJK,fontSize:46,bold:true,color:WHITE,align:'left',isTextBox:true});
+(()=>{ const s=p.addSlide(); s.background={color:WHITE};
+  s.addText('核心缺陷',{x:0.9,y:1.2,w:11.5,h:0.7,fontFace:CJK,fontSize:22,bold:true,color:RED,align:'left',isTextBox:true});
+  s.addText('RA 沒有任何來源認證',{x:0.9,y:2.3,w:11.5,h:1.4,fontFace:CJK,fontSize:46,bold:true,color:INK,align:'left',isTextBox:true});
   s.addText('主機會無條件相信同網段上收到的任何一則 RA,無法分辨真假、\n也無從得知是否來自授權的路由器。',
-    {x:0.92,y:3.9,w:11.3,h:1.4,fontFace:CJK,fontSize:22,color:ICE,align:'left',lineSpacingMultiple:1.15,isTextBox:true});
+    {x:0.92,y:3.9,w:11.3,h:1.4,fontFace:CJK,fontSize:22,color:MUTED,align:'left',lineSpacingMultiple:1.15,isTextBox:true});
   s.addNotes('這是協定設計上的缺陷,不是某個軟體的 bug。只要攻擊者與受害者在同一個 L2 網段,就能偽造 RA、宣告自己是路由器,而協定本身沒有任何機制可以拒絕。這也是本專題跟「某個 CVE 剛好透過網路」類題目的根本差異——漏洞在協定,不在實作。');
 })();
 
@@ -139,23 +139,23 @@ heroSlide(11,'防禦:偵測與阻擋','06-defense/ra-monitor.png',1080/1920,
   s.addNotes('自製的被動偵測器監聽網段上所有 RA,對來源 MAC 與合法路由器不同的 RA 立即告警——等於主機端版的 RA Guard。真正的根本解是交換器層的 RA Guard,在邊緣丟棄非授權埠送出的 RA。應用層則靠 HTTPS/HSTS 與 apt 的 GPG 簽章:實測用 MITM 替換套件會被簽章擋下。防禦要分層看。'); })();
 
 // ---- 12. conclusion (dark bullets) ------------------------------
-(()=>{ const s=p.addSlide(); s.background={color:NAVY};
-  s.addText('結論與發現',{x:0.9,y:0.6,w:11.5,h:0.9,fontFace:CJK,fontSize:32,bold:true,color:WHITE,align:'left',isTextBox:true});
+(()=>{ const s=p.addSlide(); s.background={color:WHITE};
+  s.addText('結論與發現',{x:0.9,y:0.6,w:11.5,h:0.9,fontFace:CJK,fontSize:32,bold:true,color:INK,align:'left',isTextBox:true});
   const pts=[
     '缺陷在協定本身:NDP / RA 無來源認證,非軟體 bug',
     '雙協定盲區:RA 只控制 IPv6,受害者的 IPv4 路徑不受影響',
     '側錄 ≠ 攔截:關閉混雜模式,才證明是攻擊造成的繞送',
     '分層防禦:HTTPS/HSTS 與簽章,補足網路層先天無認證',
   ];
-  s.addText(pts.map((t,i)=>({text:t,options:{bullet:{code:'2022'},breakLine:true,color:ICE,fontSize:21,paraSpaceAfter:16}})),
+  s.addText(pts.map((t,i)=>({text:t,options:{bullet:{code:'2022'},breakLine:true,color:INK,fontSize:21,paraSpaceAfter:16}})),
     {x:1.0,y:2.0,w:11.3,h:4.4,fontFace:CJK,align:'left',isTextBox:true});
   s.addNotes('收束四個重點。可補兩個延伸:真實世界最具威脅的是 mitm6(雙協定下 Windows 採用攻擊者的 IPv6 DNS + WPAD);以及 addr_gen_mode / EUI-64 的虛擬機複製陷阱。');
 })();
 
 // ---- 13. backup: demo / Q&A -------------------------------------
-(()=>{ const s=p.addSlide(); s.background={color:NAVY};
-  s.addText('實機展示 & Q&A',{x:0.9,y:2.7,w:11.5,h:1.3,fontFace:CJK,fontSize:40,bold:true,color:WHITE,align:'center',isTextBox:true});
-  s.addText('demo 影片 · 謝謝聆聽',{x:0.9,y:4.0,w:11.5,h:0.7,fontFace:CJK,fontSize:20,color:ICE,align:'center',isTextBox:true});
+(()=>{ const s=p.addSlide(); s.background={color:WHITE};
+  s.addText('實機展示 & Q&A',{x:0.9,y:2.7,w:11.5,h:1.3,fontFace:CJK,fontSize:40,bold:true,color:INK,align:'center',isTextBox:true});
+  s.addText('demo 影片 · 謝謝聆聽',{x:0.9,y:4.0,w:11.5,h:0.7,fontFace:CJK,fontSize:20,color:MUTED,align:'center',isTextBox:true});
   s.addNotes('播放錄影或現場 demo,然後開放提問。');
 })();
 
