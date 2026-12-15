@@ -25,6 +25,7 @@ sudo ip6tables -A OUTPUT -p icmpv6 --icmpv6-type redirect -j DROP
 sudo nmcli con mod "netplan-enp0s3" ipv4.method disabled ipv4.dns "" ipv4.addresses "" ipv4.gateway "" ipv6.method auto
 sudo nmcli con up "netplan-enp0s3"
 ```
+> 要還原 IPv4:`sudo nmcli con mod "netplan-enp0s3" ipv4.method auto && sudo nmcli con up "netplan-enp0s3"`(labnet 無 DHCP 時仍取不到,真要 IPv4 外網需在 VBox 接回 NAT 卡)
 
 ---
 

@@ -57,6 +57,11 @@
   sudo nmcli con mod "netplan-enp0s3" ipv4.method disabled ipv4.dns "" ipv4.addresses "" ipv4.gateway "" ipv6.method auto
   sudo nmcli con up "netplan-enp0s3"
   ```
+- 還原 IPv4(改回自動取得;labnet 無 DHCP 時仍取不到,要真的 IPv4 外網需在 VBox 接回 NAT 卡):
+  ```
+  sudo nmcli con mod "netplan-enp0s3" ipv4.method auto
+  sudo nmcli con up "netplan-enp0s3"
+  ```
 
 ---
 
