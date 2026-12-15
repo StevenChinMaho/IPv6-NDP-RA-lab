@@ -18,7 +18,7 @@
 | v-victim | victim | 受害者(Server 版) | enp0s8 | 08:00:27:4e:e2:4a | 2001:db8:1:0:a00:27ff:fe4e:e24a(SLAAC) |
 | v-victim-gui | victim | 受害者(Desktop,瀏覽器展示用) | enp0s3 | (單卡) | stable-privacy(用 `ip -6 addr` 查) |
 
-- 網路:全部接 VirtualBox **Internal Network「labnet」**;攻擊者 labnet 卡設混雜模式 Allow All。
+- 網路:全部接 VirtualBox **Internal Network「labnet」**;攻擊者 labnet 卡混雜模式設 **Deny**(見 §4 問題表「側錄 vs 攔截」)。
 - 管理:Server 版各有一張 NAT 卡 + SSH 連接埠轉發(見下);Desktop 版直接在桌面操作。
 
 ### SSH(Server 版,宿主 ~/.ssh/config 別名)
@@ -69,7 +69,7 @@
 | MITM | attacker forwarding + tcpdump;victim ping 外部 | victim 封包出現在攻擊者網卡;**發現**攻擊者轉送時自動送 ICMPv6 Redirect(需 ip6tables 擋 type 137 才隱蔽) |
 | DNS 劫持 | dnsmasq + RDNSS;victim `resolvectl query discord.com` | 回攻擊者位址(即使 R 的 RDNSS 仍在,R 無 DNS→resolved 自動改用攻擊者) |
 | 釣魚 HTTP | evil_web :80;victim curl/瀏覽器 | 攻擊者印出明文 `帳號='alice' 密碼='Secret123'` |
-| 攔截 B | R 架 legit_site(off-link 2001:db8:2::1);attacker 轉送+tcpdump -A | victim 連真站,攻擊者在途中讀到明文帳密 |
+| 攔截 B | R 架 legit_site(off-link 2001:db8:2::1);attacker forwarding + 往 R 的路由 + 擋 Redirect + tcpdump -A | victim 連真站,攻擊者在途中讀到明文帳密 |
 | HTTPS 擋下 | evil_web :443 自簽;victim `curl -v https://discord.com` | `SSL certificate ... self-signed (18)` 被拒 |
 | 防禦 | victim `ra_monitor.py --allow <R MAC>` | 當場告警:可疑 `08:00:27:ef:2f:fc` vs 合法 `08:00:27:40:7d:4a` |
 
@@ -85,6 +85,7 @@
 | `accept_ra` sysctl 顯示 0 卻仍收 RA | enp0s8 由 networkd 在使用者空間處理 RA,核心 sysctl 被設 0 | 正常現象,以行為(取得位址/路由)判斷,非故障 |
 | 擔心 machine-id 相同造成位址相撞 | 連結複製共用 machine-id | 本環境 `addr_gen_mode=0`(EUI-64),位址依 MAC 產生、不相撞,**不需修**;若為 stable-privacy 才會撞 |
 | MITM 轉送洩漏攻擊 | Linux 路由器轉送時自動送 ICMPv6 Redirect | `sudo ip6tables -A OUTPUT -p icmpv6 --icmpv6-type redirect -j DROP` 隱蔽化 |
+| 沒攻擊也抓得到封包 | 攻擊者 labnet 卡開了混雜模式 Allow All,VBox 交換器氾濫封包給它 | 這是被動側錄、非 MITM;改設 **Deny**,讓「有攻擊才看得到」才是攻擊的效果 |
 | (放棄)讓 victim 透過 R 連「真外網」 | R 上游(VBox NAT)只有 IPv4;要給 IPv6-only victim 真外網需 NAT64/DNS64,給真外網則需雙協定 | **放棄**:(1) RA 攻擊只控 IPv6,無法 MITM victim 的 IPv4 真實瀏覽(那要 ARP 欺騙);(2) 雙協定會讓 IPv6 DNS 劫持從 IPv4 逃走、變不可靠。結論:victim 採**純 IPv6**,demo 最乾淨 |
 | (釐清)「電腦優先走 IPv6」 | RFC 6724 僅在「目標有 AAAA 且有可用 IPv6 路徑」時成立 | 真實世界的 mitm6 主要打 **Windows**(預設採用攻擊者的 IPv6 DNS,再用 WPAD 代理連 IPv4 流量都吃);本專題用 Linux victim,屬機制示範,列為限制/未來工作 |
 

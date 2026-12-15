@@ -31,8 +31,8 @@ IPv4 主機多半透過手動設定或 DHCP 取得網路參數；IPv6 則預設�
 | 項目 | 內容 |
 |---|---|
 | 虛擬化 | VirtualBox 7.2.22（宿主：Ryzen 7 7700 / 64 GB RAM） |
-| 來賓系統 | Ubuntu Server 26.04 LTS ×3（連結複製自同一基礎 VM） |
-| 網段 | VirtualBox Internal Network「labnet」（隔離 L2 網段），攻擊者網卡設混雜模式 Allow All |
+| 來賓系統 | Ubuntu Server 26.04 LTS ×3（連結複製自同一基礎 VM）；另加一台 Ubuntu Desktop（v-victim-gui）作瀏覽器展示 |
+| 網段 | VirtualBox Internal Network「labnet」（隔離 L2 網段）；攻擊者 labnet 卡混雜模式設 **Deny**（見 §4.3） |
 | 管理 | 另一張 NAT 卡，透過連接埠轉發 SSH（IPv6 已於此卡關閉） |
 | 工具 | scapy、radvd、dnsmasq、tcpdump / tshark、ndisc6、openssl |
 
@@ -42,7 +42,7 @@ IPv4 主機多半透過手動設定或 DHCP 取得網路參數；IPv6 則預設�
 |---|---|---|
 | router (R) | 合法路由器，radvd | 2001:db8:1::1（靜態） |
 | attacker (A) | 偽造 RA、假 DNS、假 web server | 2001:db8:1:0:a00:27ff:feef:2ffc（SLAAC） |
-| victim (V) | 受害主機 | 2001:db8:1:0:a00:27ff:fe4e:e24a（SLAAC） |
+| victim (V) | 受害主機（Server 版；瀏覽器展示另用 Desktop 版 v-victim-gui，單網卡純 IPv6） | 2001:db8:1:0:a00:27ff:fe4e:e24a（SLAAC） |
 
 ### 3.1 環境建置要點（與陷阱）
 
@@ -66,10 +66,10 @@ default via fe80::a00:27ff:fe40:7d4a dev enp0s8 proto ra  (R, pref medium)
 
 ### 4.2 RA 欺騙：搶奪預設閘道
 
-攻擊者執行 `src/rogue_ra.py`（以 High 偏好廣播 RA）：
+攻擊者執行 `src/rogue_ra.py`（以 High 偏好廣播 RA，參數讀自 `configs/lab.conf`）：
 
 ```
-sudo python3 rogue_ra.py -i enp0s8 --prefix 2001:db8:1::
+sudo python3 src/rogue_ra.py
 ```
 
 受害者路由表隨即新增一條**偏好更高、metric 更低**的預設路由，蓋過 R：
@@ -85,24 +85,44 @@ default via fe80::a00:27ff:fe40:7d4a   metric 1024 pref medium   ← R（合法�
 
 ### 4.3 MITM 攔截
 
-攻擊者開啟 IPv6 轉送後，於其網卡擷取受害者對外流量。受害者 `ping -6` 一個網段外位址，封包如實出現在攻擊者網卡上：
+成為閘道後，攻擊者要能「轉送 + 不洩漏」才是透明中間人。攻擊者端設定：
+
+```
+sudo sysctl -w net.ipv6.conf.all.forwarding=1                         # 轉送
+sudo ip6tables -A OUTPUT -p icmpv6 --icmpv6-type redirect -j DROP     # 擋 Redirect
+```
+
+受害者 `ping -6` 一個網段外位址，封包如實出現在攻擊者網卡上：
 
 ```
 IP6 <victim> > 2001:4860:4860::8888: ICMP6, echo request
 ```
 
-**觀察（天真轉送會洩漏）**：攻擊者的 Linux 核心在轉送時自動送出 ICMPv6 Redirect，告知受害者改用 R，等於提示受害者繞過攻擊者。隱蔽的 MITM 需主動抑制：
+**觀察一（天真轉送會洩漏）**：攻擊者的 Linux 核心在轉送時會自動送出 ICMPv6 Redirect，告知受害者改用 R，等於提示受害者繞過攻擊者；故需以上面的 ip6tables 規則抑制 type 137，MITM 才穩定。
+
+**觀察二（側錄 vs 攔截）**：攻擊者的 labnet 卡混雜模式須設 **Deny**。VirtualBox 內部交換器會把封包氾濫給開啟混雜模式的埠，若開著 Allow All，攻擊者**不攻擊也能被動側錄**整個網段——但真實交換器不會氾濫單播。關閉混雜模式後，攻擊者只收到「因 RA 攻擊而真正繞送到它」的封包，擷取結果才能證明是攻擊的效果，而非交換器氾濫。
+
+### 4.3.1 攔截示範（B）：讀取受害者與真站之間的明文
+
+為了展示「受害者連真站、攻擊者在中間讀明文」，R 以一個**網段外**位址架設正常登入站（`src/legit_site.py`）：
 
 ```
-sudo ip6tables -A OUTPUT -p icmpv6 --icmpv6-type redirect -j DROP
+# R：
+sudo ip -6 addr add 2001:db8:2::1/64 dev enp0s8
+sudo python3 src/legit_site.py --port 80
+# 攻擊者：加一條往 R 的路由，並擷取
+sudo ip -6 route add 2001:db8:2::/64 via <R 的 link-local> dev enp0s8
+sudo tcpdump -i enp0s8 -A -n 'tcp port 80 and host 2001:db8:2::1'
 ```
+
+受害者瀏覽器開 `http://[2001:db8:2::1]/` 登入。因 `2001:db8:2::1` 不在受害者的 on-link 字首（`2001:db8:1::/64`）內，屬**網段外**，受害者會把它丟給預設閘道（已是攻擊者）→ 攻擊者轉給 R。於是攻擊者在途中讀到明文 `user=...&pass=...`：受害者連的是**真站**，帳密卻在中間被讀走。（真站須放網段外；若放 on-link 位址，受害者會直接送達 R 而繞過攻擊者，那需另用 NDP 鄰居快取欺騙。）
 
 ### 4.4 DNS 劫持
 
 攻擊者以 dnsmasq（`configs/dnsmasq-evil.conf`）將所有域名解析成自己，並以帶 RDNSS 的偽造 RA 讓受害者採用它為 DNS：
 
 ```
-sudo python3 rogue_ra.py -i enp0s8 --prefix 2001:db8:1:: --rdnss <attacker>
+sudo python3 src/rogue_ra.py        # RDNSS 已寫在 configs/lab.conf
 ```
 
 受害者驗證：
@@ -139,7 +159,7 @@ discord.com: 2001:db8:1:0:a00:27ff:feef:2ffc   ← 攻擊者
 `src/ra_monitor.py` 被動監聽所有 RA，記住合法路由器，對來源不同的 RA 立即告警：
 
 ```
-sudo python3 ra_monitor.py -i enp0s8 --allow <R 的 MAC>
+sudo python3 src/ra_monitor.py      # 介面與 R 的 MAC 讀自 configs/lab.conf
 ```
 
 攻擊進行時輸出：
@@ -178,9 +198,10 @@ HTTPS/TLS 憑證驗證與 apt 的 GPG 簽章（見 4.5、4.6）在應用層抵�
 ## 6. 討論與發現
 
 1. **位址產生模式影響「複製陷阱」**：本環境 `addr_gen_mode=0`（EUI-64），SLAAC 位址依 MAC 產生，故即使連結複製共用 machine-id，各主機位址仍不同、不會相撞；若為 stable-privacy（mode 2/3），其 IID 以 machine-id＋介面名＋字首為種子（與 MAC 無關），相同 machine-id 將造成位址相撞與 DAD 失敗。
-2. **雙協定盲區**：攻擊僅作用於 IPv6，受害者的 IPv4（NAT）路徑未受影響，故 apt 等服務仍可經 IPv4 正常運作。這正說明真實世界中 dual-stack 環境的風險——管理員以為是「純 IPv4」的網路，其實 IPv6 常預設啟用且被優先採用。
+2. **雙協定盲區**：RA 攻擊僅控制 IPv6；受害者的 IPv4（NAT）路徑不受影響，故要攔截 IPv4 流量需另用 ARP 欺騙。「主機優先走 IPv6」只在 RFC 6724 的條件下成立（目標有 AAAA 且有可用 IPv6 路徑）；真實世界最具威脅的是 **mitm6**：在雙協定網路中，Windows 預設採用攻擊者透過 RA 塞來的 IPv6 DNS，再以 WPAD 代理把連 IPv4 的流量也導向攻擊者。本專題用 Linux 受害者，systemd-resolved 不強制偏好 IPv6 DNS，故 DNS 劫持在純 IPv6 下最穩定。
 3. **天真轉送洩漏**：攻擊者轉送時自動送出的 ICMPv6 Redirect 會提示受害者繞過攻擊者，隱蔽攻擊需主動抑制。
-4. **防禦分層**：攻擊對明文、未簽章內容全破；對 HTTPS、GPG 簽章全敗。安全性由應用層的加密與簽章補足了網路層的不足。
+4. **側錄 vs 攔截**：VirtualBox 內部交換器對開啟混雜模式的埠會氾濫封包，因此開混雜模式可**被動側錄**整個網段——但真實交換器不會把單播氾濫給無關埠。本實驗將攻擊者混雜模式設為 Deny，確保擷取到的是「因 RA 攻擊而繞送過來」的流量，而非交換器氾濫，攻擊的因果才成立。
+5. **防禦分層**：攻擊對明文、未簽章內容全破；對 HTTPS / HSTS、GPG 簽章全敗。安全性由應用層的加密與簽章補足了網路層的不足。
 
 ## 7. 結論與未來工作
 
@@ -191,6 +212,7 @@ HTTPS/TLS 憑證驗證與 apt 的 GPG 簽章（見 4.5、4.6）在應用層抵�
 - 以 C + libpcap / raw socket 重新實作 RA 發送與偵測，更貼近「直接編撰與解讀封包」的課程目標。
 - 實測並比較 RA Guard 在具網管交換器環境下的阻擋效果。
 - 實作 SSL stripping（身為 MITM 將 HTTPS 悄悄降級為 HTTP，繞過「使用者未明確輸入 https」的空窗），並驗證 HSTS 如何防禦之。
+- 以 Windows 受害者實測 mitm6（RA + DHCPv6 + WPAD），示範雙協定環境下不需斷 IPv4 的完整劫持。
 
 ## 8. 參考
 

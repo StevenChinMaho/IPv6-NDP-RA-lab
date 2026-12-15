@@ -13,10 +13,12 @@
 sudo systemctl status radvd --no-pager     # active (running)
 sudo sysctl -w net.ipv6.conf.all.forwarding=1
 ```
-**A**
+**A**(混雜模式在 VBox 設為 Deny;開轉送並擋 Redirect,MITM 才穩定)
 ```bash
 systemctl status dnsmasq --no-pager        # active (running),已載入 configs/dnsmasq-evil.conf
 openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 -subj "/CN=discord.com"
+sudo sysctl -w net.ipv6.conf.all.forwarding=1
+sudo ip6tables -A OUTPUT -p icmpv6 --icmpv6-type redirect -j DROP
 ```
 **V(Desktop,設成純 IPv6)**
 ```bash
@@ -51,9 +53,8 @@ sudo nmcli con up "netplan-enp0s3"
 sudo ip -6 addr add 2001:db8:2::1/64 dev enp0s8
 sudo python3 src/legit_site.py --port 80
 ```
-**A(開轉送 + 往 R 的路由 + 抓包)**
+**A(前面開錄前已開轉送、擋 Redirect;這裡加往 R 的路由 + 抓包)**
 ```bash
-sudo sysctl -w net.ipv6.conf.all.forwarding=1
 sudo ip -6 route add 2001:db8:2::/64 via fe80::a00:27ff:fe40:7d4a dev enp0s8
 sudo tcpdump -i enp0s8 -A -n 'tcp port 80 and host 2001:db8:2::1'
 ```
