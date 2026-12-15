@@ -30,7 +30,7 @@ sudo nmcli con up "netplan-enp0s3"
 
 1. **基準** — V:`ip -6 route` → 預設閘道是 R
 2. **搶閘道** — A:`sudo python3 src/rogue_ra.py`(讀 lab.conf,含 RDNSS)
-   V:`ip -6 route` → 閘道變成攻擊者(`fe80::dead:beef`,metric 512 pref high)
+   V:`ip -6 route` → 閘道變成攻擊者的 link-local(例:`fe80::a00:27ff:feef:2ffc`,metric 512 pref high)
 3. **MITM** — A:`sudo tcpdump -i enp0s8 -n icmp6`
    V:`ping6 -c3 2001:4860:4860::8888` → 封包出現在 A
 4. **DNS 劫持** — V:`resolvectl query discord.com` → 回攻擊者位址

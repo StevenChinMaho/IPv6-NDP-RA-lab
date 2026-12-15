@@ -75,11 +75,11 @@ sudo python3 rogue_ra.py -i enp0s8 --prefix 2001:db8:1::
 受害者路由表隨即新增一條**偏好更高、metric 更低**的預設路由，蓋過 R：
 
 ```
-default via fe80::dead:beef           metric 512  pref high     ← 攻擊者
+default via fe80::a00:27ff:feef:2ffc   metric 512  pref high     ← 攻擊者
 default via fe80::a00:27ff:fe40:7d4a   metric 1024 pref medium   ← R（合法）
 ```
 
-攻擊者並未移除 R，只是以 High preference 讓系統優先採用自己。閘道位址 `fe80::dead:beef` 是攻擊者自行宣稱的位址，RA 中的 Source Link-Layer Address 選項將其對應到攻擊者的真實 MAC，因此受害者送往該閘道的封包會實際進入攻擊者。
+攻擊者並未移除 R，只是以 High preference 讓系統優先採用自己(RA 來源用攻擊者自己的 link-local)。路由選的是「下一跳的 IP」，但真正導向封包的是「下一跳的 MAC」：RA 中的 Source Link-Layer Address 選項(以及必要時的鄰居請求)把該閘道位址對應到攻擊者的 MAC，因此受害者送往該閘道的封包會實際進入攻擊者。
 
 腳本以 `lifetime=0` 的撤回 RA 作為停止機制，可讓受害者於停止攻擊時立即恢復。
 

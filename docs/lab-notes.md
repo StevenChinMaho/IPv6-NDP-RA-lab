@@ -65,7 +65,7 @@
 | 階段 | 指令/動作 | 結果 |
 |---|---|---|
 | 基準 | victim `ip -6 route` | `default via fe80::a00:27ff:fe40:7d4a proto ra`(R, pref medium) |
-| RA 欺騙 | attacker `rogue_ra.py` | victim 新增 `default via fe80::dead:beef metric 512 pref high`,蓋過 R(1024/medium) |
+| RA 欺騙 | attacker `rogue_ra.py` | victim 新增 `default via <攻擊者 link-local> metric 512 pref high`,蓋過 R(1024/medium)。RA 來源用攻擊者自己的 link-local |
 | MITM | attacker forwarding + tcpdump;victim ping 外部 | victim 封包出現在攻擊者網卡;**發現**攻擊者轉送時自動送 ICMPv6 Redirect(需 ip6tables 擋 type 137 才隱蔽) |
 | DNS 劫持 | dnsmasq + RDNSS;victim `resolvectl query discord.com` | 回攻擊者位址(即使 R 的 RDNSS 仍在,R 無 DNS→resolved 自動改用攻擊者) |
 | 釣魚 HTTP | evil_web :80;victim curl/瀏覽器 | 攻擊者印出明文 `帳號='alice' 密碼='Secret123'` |
