@@ -4,6 +4,8 @@ __pycache__/
 *.pcap
 *.log
 
-# 但保留 docs/evidence 下的報告證據
+# 但保留 docs/evidence 下(含子資料夾)的報告證據
+!docs/evidence/**/*.pcap
+!docs/evidence/**/*.log
 !docs/evidence/*.pcap
 !docs/evidence/*.log
