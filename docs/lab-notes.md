@@ -88,7 +88,7 @@
 | `Cannot find unique matching interface for enp0s3` | installer netplan 以**舊 MAC** 比對,複製後 MAC 變更 | 停用 cloud-init 網路覆寫、刪 installer 檔、改用介面名的單一 netplan |
 | victim 出現兩條 IPv6 預設路由 | VirtualBox NAT 卡會自動發 IPv6 RA | 各主機 netplan 關閉 enp0s3 的 IPv6 |
 | `accept_ra` sysctl 顯示 0 卻仍收 RA | enp0s8 由 networkd 在使用者空間處理 RA,核心 sysctl 被設 0 | 正常現象,以行為(取得位址/路由)判斷,非故障 |
-| 擔心 machine-id 相同造成位址相撞 | 連結複製共用 machine-id | 本環境 `addr_gen_mode=0`(EUI-64),位址依 MAC 產生、不相撞,**不需修**;若為 stable-privacy 才會撞 |
+| 擔心 machine-id 相同造成位址相撞 | 連結複製共用 machine-id | 桌面版(NetworkManager)預設 `addr_gen_mode=1`(stable-privacy),理論上可能撞;但本實驗各機實際取得 EUI-64 位址(依各機 MAC),故未相撞,**不需修** |
 | MITM 轉送洩漏攻擊 | Linux 路由器轉送時自動送 ICMPv6 Redirect | `sudo ip6tables -A OUTPUT -p icmpv6 --icmpv6-type redirect -j DROP` 隱蔽化 |
 | 沒攻擊也抓得到封包 | 攻擊者 labnet 卡開了混雜模式 Allow All,VBox 交換器氾濫封包給它 | 這是被動側錄、非 MITM;改設 **Deny**,讓「有攻擊才看得到」才是攻擊的效果 |
 | (放棄)讓 victim 透過 R 連「真外網」 | R 上游(VBox NAT)只有 IPv4;要給 IPv6-only victim 真外網需 NAT64/DNS64,給真外網則需雙協定 | **放棄**:(1) RA 攻擊只控 IPv6,無法 MITM victim 的 IPv4 真實瀏覽(那要 ARP 欺騙);(2) 雙協定會讓 IPv6 DNS 劫持從 IPv4 逃走、變不可靠。結論:victim 採**純 IPv6**,demo 最乾淨 |

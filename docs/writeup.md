@@ -197,7 +197,7 @@ HTTPS/TLS 憑證驗證與 apt 的 GPG 簽章（見 4.5、4.6）在應用層抵�
 
 ## 6. 討論與發現
 
-1. **位址產生模式影響「複製陷阱」**：本環境 `addr_gen_mode=0`（EUI-64），SLAAC 位址依 MAC 產生，故即使連結複製共用 machine-id，各主機位址仍不同、不會相撞；若為 stable-privacy（mode 2/3），其 IID 以 machine-id＋介面名＋字首為種子（與 MAC 無關），相同 machine-id 將造成位址相撞與 DAD 失敗。
+1. **位址產生模式與「複製陷阱」**：Ubuntu 桌面版（NetworkManager）的 `addr_gen_mode` 預設為 1（stable-privacy），其 IID 以穩定金鑰＋介面名＋字首為種子（與 MAC 無關），若多台複製機種子來源相同，理論上可能算出相同 IID 並造成 DAD 失敗。但本實驗各機實際取得的位址均為 EUI-64 形式（依各自不同的 MAC 推導，見位址表），故即使共用 machine-id 也未相撞、未影響實驗；大量複製 VM 時仍值得留意此點。
 2. **雙協定盲區**：RA 攻擊僅控制 IPv6；受害者的 IPv4（NAT）路徑不受影響，故要攔截 IPv4 流量需另用 ARP 欺騙。「主機優先走 IPv6」只在 RFC 6724 的條件下成立（目標有 AAAA 且有可用 IPv6 路徑）；真實世界最具威脅的是 **mitm6**：在雙協定網路中，Windows 預設採用攻擊者透過 RA 塞來的 IPv6 DNS，再以 WPAD 代理把連 IPv4 的流量也導向攻擊者。本專題用 Linux 受害者，systemd-resolved 不強制偏好 IPv6 DNS，故 DNS 劫持在純 IPv6 下最穩定。
 3. **天真轉送洩漏**：攻擊者轉送時自動送出的 ICMPv6 Redirect 會提示受害者繞過攻擊者，隱蔽攻擊需主動抑制。
 4. **側錄 vs 攔截**：VirtualBox 內部交換器對開啟混雜模式的埠會氾濫封包，因此開混雜模式可**被動側錄**整個網段——但真實交換器不會把單播氾濫給無關埠。本實驗將攻擊者混雜模式設為 Deny，確保擷取到的是「因 RA 攻擊而繞送過來」的流量，而非交換器氾濫，攻擊的因果才成立。
